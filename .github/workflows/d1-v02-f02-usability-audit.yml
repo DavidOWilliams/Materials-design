@@ -1,0 +1,55 @@
+name: D1 v0.2 F02 supplementary Chromium usability audit
+on:
+  push:
+    branches:
+      - audit/d1-v02-f02-accessibility-2026-11-28
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  f02-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up isolated D1 environment
+        run: |
+          bash foundation/setup.sh
+          .venv-foundation/bin/python -m pip install streamlit==1.40.2 playwright==1.56.0
+          .venv-foundation/bin/python -m pip check
+          .venv-foundation/bin/python -m playwright install --with-deps chromium
+      - name: Capture checkout, dependencies and audit boundaries
+        run: |
+          mkdir -p /tmp/d1-f02
+          git rev-parse HEAD > /tmp/d1-f02/checkout-sha.txt
+          .venv-foundation/bin/python --version > /tmp/d1-f02/python.txt
+          .venv-foundation/bin/python -m pip freeze > /tmp/d1-f02/dependencies.txt
+          printf 'Automated Chromium on Ubuntu, not Windows Edge or human WCAG/assistive-tech testing.\n' > /tmp/d1-f02/limitations.txt
+      - name: Launch D1 and test real Chromium keyboard and viewport paths
+        run: |
+          set -o pipefail
+          PYTHONPATH=foundation .venv-foundation/bin/python -m streamlit run foundation/wp7_app.py --server.headless true --server.port 8514 > /tmp/d1-f02/streamlit.log 2>&1 &
+          echo $! > /tmp/d1-f02/streamlit.pid
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8514/_stcore/health; then break; fi
+            sleep 2
+          done
+          export D1_F02_URL=http://127.0.0.1:8514
+          export D1_F02_OUTPUT=/tmp/d1-f02/screenshots
+          PYTHONPATH=foundation .venv-foundation/bin/python foundation/tests/d1_v02_f02_browser_smoke.py 2>&1 | tee /tmp/d1-f02/chromium.log
+      - name: Hash all evidence
+        if: always()
+        run: |
+          mkdir -p /tmp/d1-f02
+          cd /tmp/d1-f02
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - name: Archive evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-v02-f02-chromium-smoke
+          path: /tmp/d1-f02
+          if-no-files-found: error

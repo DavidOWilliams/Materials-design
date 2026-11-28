@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   f02-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,7 @@ jobs:
       - name: Hash all evidence
         if: always()
         run: |
+          mkdir -p /tmp/d1-f02
           cd /tmp/d1-f02
           find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
       - name: Archive evidence

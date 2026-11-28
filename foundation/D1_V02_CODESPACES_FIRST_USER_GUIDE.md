@@ -1,6 +1,6 @@
 # D1 v0.2 — Codespaces launch and first-time demonstration
 
-**Scope:** Synthetic demonstration, not a real material qualification tool. This guide applies to the **development** branch `d1-v0.2-guided-ui`. Do not use it for certified engineering designs.
+**Scope:** Synthetic demonstration, not a real material qualification tool. This guide now points to the **controlled-integrated D1 v0.2 application on `main`**. The historical `d1-v0.2-guided-ui` branch remains available for reproduction of earlier test evidence. Do not use it for certified engineering designs.
 
 ## Open Codespaces on Windows with Microsoft Edge
 
@@ -11,13 +11,14 @@
 ```bash
 git status --short
 git fetch origin
-git switch d1-v0.2-guided-ui
-git pull --ff-only origin d1-v0.2-guided-ui
+git switch main
+git pull --ff-only origin main
+git rev-parse HEAD
 python3 --version
 command -v python3.12 || true
 ```
 
-The final two commands show which Python is selected and whether Python **3.12** is available. D1 requires Python 3.12. Do **not** replace system `python3` or change the default Python interpreter.
+The last two Python commands show which Python is selected and whether Python **3.12** is available. Before switching branches, preserve or commit any local user work shown by `git status --short`; never discard existing dossiers or local changes. To reproduce a historical accepted test, use a separate worktree at the exact tested SHA rather than altering the working `main` directory. D1 requires Python 3.12. Do **not** replace system `python3` or change the default Python interpreter.
 
 If the terminal only shows Python 3.11, first check whether `python3.12` is available. If missing and the Codespace uses Ubuntu with `apt` packages, try:
 

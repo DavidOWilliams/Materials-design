@@ -4,6 +4,7 @@ on:
     branches:
       - d1-v0.2-guided-ui
       - fix/d1-v02-browser-recovery-confirmation-2026-10-30
+      - audit/d1-v02-f02-accessibility-2026-11-28
   workflow_dispatch:
   pull_request:
     branches:
@@ -71,6 +72,12 @@ jobs:
           export D1_BROWSER_BASE_URL=http://127.0.0.1:8512
           export WP7_IR_BROWSER_WORKSPACE=/tmp/d1-v02-verification/browser-handoff
           PYTHONPATH=foundation .venv-foundation/bin/python foundation/tests/wp7_ir_browser_acceptance.py 2>&1 | tee /tmp/d1-v02-verification/browser-handoff.log
+      - name: Supplementary F02 Chromium keyboard and viewport audit
+        run: |
+          set -o pipefail
+          export D1_F02_URL=http://127.0.0.1:8512
+          export D1_F02_OUTPUT=/tmp/d1-v02-verification/f02-browser
+          PYTHONPATH=foundation .venv-foundation/bin/python foundation/tests/d1_v02_f02_browser_smoke.py 2>&1 | tee /tmp/d1-v02-verification/f02-browser.log
       - name: Build evidence hashes
         if: always()
         run: |

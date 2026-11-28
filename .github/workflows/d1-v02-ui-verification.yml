@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +81,7 @@ jobs:
       - name: Build evidence hashes
         if: always()
         run: |
+          mkdir -p /tmp/d1-v02-verification
           cd /tmp/d1-v02-verification
           find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
       - name: Upload verification evidence

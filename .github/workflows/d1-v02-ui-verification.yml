@@ -72,12 +72,6 @@ jobs:
           export D1_BROWSER_BASE_URL=http://127.0.0.1:8512
           export WP7_IR_BROWSER_WORKSPACE=/tmp/d1-v02-verification/browser-handoff
           PYTHONPATH=foundation .venv-foundation/bin/python foundation/tests/wp7_ir_browser_acceptance.py 2>&1 | tee /tmp/d1-v02-verification/browser-handoff.log
-      - name: Supplementary F02 Chromium keyboard and viewport audit
-        run: |
-          set -o pipefail
-          export D1_F02_URL=http://127.0.0.1:8512
-          export D1_F02_OUTPUT=/tmp/d1-v02-verification/f02-browser
-          PYTHONPATH=foundation .venv-foundation/bin/python foundation/tests/d1_v02_f02_browser_smoke.py 2>&1 | tee /tmp/d1-v02-verification/f02-browser.log
       - name: Build evidence hashes
         if: always()
         run: |
@@ -90,4 +84,49 @@ jobs:
         with:
           name: d1-v02-ui-verification
           path: /tmp/d1-v02-verification
+          if-no-files-found: error
+
+  f02-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Create bounded audit evidence area
+        run: |
+          mkdir -p /tmp/d1-f02
+          git rev-parse HEAD > /tmp/d1-f02/ci-checkout-sha.txt
+          python --version > /tmp/d1-f02/python-version.txt
+          echo 'Ubuntu 24.04 Chromium keyboard/viewport smoke ONLY; Windows, Edge, novice and assistive-tech unverified.' > /tmp/d1-f02/limits.txt
+      - name: Install pinned D1 and browser runtime
+        run: |
+          bash foundation/setup.sh
+          .venv-foundation/bin/python -m pip install streamlit==1.40.2 playwright==1.56.0
+          .venv-foundation/bin/python -m pip check
+          .venv-foundation/bin/python -m pip freeze > /tmp/d1-f02/pip-freeze.txt
+          .venv-foundation/bin/python -m playwright install --with-deps chromium
+      - name: Test real Chromium keyboard and narrow viewport
+        run: |
+          set -o pipefail
+          PYTHONPATH=foundation .venv-foundation/bin/python -m streamlit run foundation/wp7_app.py --server.headless true --server.port 8514 > /tmp/d1-f02/streamlit.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8514/_stcore/health; then break; fi
+            sleep 2
+          done
+          export D1_F02_URL=http://127.0.0.1:8514
+          export D1_F02_OUTPUT=/tmp/d1-f02/browser
+          PYTHONPATH=foundation .venv-foundation/bin/python foundation/tests/d1_v02_f02_browser_smoke.py 2>&1 | tee /tmp/d1-f02/browser.log
+      - name: Hash bounded audit evidence
+        if: always()
+        run: |
+          cd /tmp/d1-f02
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - name: Preserve bounded audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-v02-f02-keyboard-smoke
+          path: /tmp/d1-f02
           if-no-files-found: error
